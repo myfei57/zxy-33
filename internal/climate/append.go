@@ -14,10 +14,10 @@ func (s *Service) Append(r Reading) error {
 	if err := s.quota.Check(r.GreenhouseID, 1); err != nil {
 		return err
 	}
-	if err := s.Advance(r.GreenhouseID, r.Seq); err != nil {
+	if err := s.writeReading(r); err != nil {
 		return err
 	}
-	if err := s.writeReading(r); err != nil {
+	if err := s.Advance(r.GreenhouseID, r.Seq); err != nil {
 		return err
 	}
 	return s.audit.RecordSuccess(audit.Event{
