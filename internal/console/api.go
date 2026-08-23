@@ -17,17 +17,13 @@ import (
 )
 
 // ListGreenhouses returns the current state of every greenhouse. The view is
-// rendered from the live greenhouse records.
+// rendered from the live greenhouse records on durable storage, so a state
+// change is visible on the next query instead of waiting for the startup
+// snapshot to be rebuilt. The in-memory snapshot is reserved for the overview.
 func (s *Server) ListGreenhouses(zoneID string) ([]GreenhouseView, error) {
-	all := s.greenhouses.Snapshot()
-	if zoneID != "" {
-		filtered := make([]greenhouse.Greenhouse, 0, len(all))
-		for _, g := range all {
-			if g.ZoneID == zoneID {
-				filtered = append(filtered, g)
-			}
-		}
-		all = filtered
+	all, err := s.greenhouses.List(zoneID)
+	if err != nil {
+		return nil, err
 	}
 	return s.viewsFromList(all), nil
 }
