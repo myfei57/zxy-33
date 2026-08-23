@@ -13,15 +13,17 @@ func (s *Service) SetState(id string, next State, durable func() error) error {
 	if err := validateTransition(g.State, next); err != nil {
 		return err
 	}
-	g.State = next
-	g.UpdatedAt = s.clock.Now()
-	if err := s.Save(g); err != nil {
-		return err
-	}
+	// The device record must be durable before the state marker moves, so a
+	// failed record write leaves the greenhouse state untouched.
 	if durable != nil {
 		if err := durable(); err != nil {
 			return err
 		}
+	}
+	g.State = next
+	g.UpdatedAt = s.clock.Now()
+	if err := s.Save(g); err != nil {
+		return err
 	}
 	return nil
 }
