@@ -7,7 +7,8 @@ import (
 )
 
 // PublishRule persists a new irrigation threshold version through the climate
-// rule store and refreshes the local cache.
+// rule store. The published version becomes the effective one in the store, so
+// subsequent evaluations read it directly without a local cache.
 func (s *Service) PublishRule(greenhouseID string, moistureMin, tempMax float64) (climate.Rule, error) {
 	if greenhouseID == "" {
 		return climate.Rule{}, fmt.Errorf("greenhouse is required")
@@ -23,7 +24,6 @@ func (s *Service) PublishRule(greenhouseID string, moistureMin, tempMax float64)
 	if err != nil {
 		return climate.Rule{}, err
 	}
-	s.cache[greenhouseID] = published
 	return published, nil
 }
 

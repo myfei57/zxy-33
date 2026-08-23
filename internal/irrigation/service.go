@@ -14,7 +14,6 @@ type Service struct {
 	clock   clock.Clock
 	climate *climate.Service
 	devices *device.Service
-	cache   map[string]climate.Rule
 }
 
 // New returns an irrigation service backed by root.
@@ -24,7 +23,6 @@ func New(root *store.Root, clk clock.Clock, cl *climate.Service, dv *device.Serv
 		clock:   clk,
 		climate: cl,
 		devices: dv,
-		cache:   map[string]climate.Rule{},
 	}
 }
 
