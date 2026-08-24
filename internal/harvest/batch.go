@@ -29,16 +29,23 @@ func (s *Service) Create(greenhouseID, crop, variety string, weightKG float64, p
 }
 
 // Store persists the batch file first and only then marks the batch stored.
+// The downloadable batch file must be durably on disk before the stored
+// status marker is persisted, otherwise readers observe Stored=true while
+// the file is still absent or empty.
 func (s *Service) Store(b Batch) (Batch, error) {
 	if b.ID == "" {
 		return Batch{}, fmt.Errorf("batch id is required")
 	}
 	b.Stored = true
 	b.StoredAt = s.clock.Now()
-	if err := s.SaveBatch(b); err != nil {
+	// 1. Write the downloadable batch file first. If this fails, no stored
+	//    marker is persisted, so the batch never appears stored.
+	if err := s.WriteBatchFile(b); err != nil {
 		return Batch{}, err
 	}
-	if err := s.WriteBatchFile(b); err != nil {
+	// 2. Only once the file is confirmed on disk do we persist the batch
+	//    marker that flips the stored status readers (and the page) observe.
+	if err := s.SaveBatch(b); err != nil {
 		return Batch{}, err
 	}
 	return b, nil
