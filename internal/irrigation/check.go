@@ -9,16 +9,13 @@ import (
 )
 
 // Check evaluates one reading against the currently effective rule and
-// executes the matching control device when needed.
+// executes the matching control device when needed. The effective rule is
+// read fresh from the rule store on every evaluation so that a newly
+// published version takes effect immediately.
 func (s *Service) Check(r climate.Reading) (Verdict, error) {
-	rule, ok := s.cache[r.GreenhouseID]
-	if !ok {
-		live, err := s.climate.CurrentRule(r.GreenhouseID)
-		if err != nil {
-			return Verdict{}, err
-		}
-		rule = live
-		s.cache[r.GreenhouseID] = rule
+	rule, err := s.climate.CurrentRule(r.GreenhouseID)
+	if err != nil {
+		return Verdict{}, err
 	}
 	v := Verdict{
 		GreenhouseID: r.GreenhouseID,
