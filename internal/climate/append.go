@@ -8,13 +8,14 @@ import (
 )
 
 // Append persists one reading and then advances the sampling cursor. The
-// sensor quota is checked before anything is written, and the audit success
-// event is recorded only after the reading is durable.
+// sensor quota is checked before anything is written so an over-capacity
+// reading is rejected before it touches disk; the audit success event is
+// recorded only after the reading is durable.
 func (s *Service) Append(r Reading) error {
-	if err := s.writeReading(r); err != nil {
+	if err := s.quota.Check(r.GreenhouseID, 1); err != nil {
 		return err
 	}
-	if err := s.quota.Check(r.GreenhouseID, 1); err != nil {
+	if err := s.writeReading(r); err != nil {
 		return err
 	}
 	if err := s.Advance(r.GreenhouseID, r.Seq); err != nil {
